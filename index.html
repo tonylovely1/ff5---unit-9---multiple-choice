@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Park Adventures - English Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(to bottom, #dcfce7, #f0fdf4);
+            min-height: 100-vh;
+        }
+        .title-font { font-family: 'Fredoka One', cursive; }
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-bounce-slow { animation: bounce-slow 3s infinite; }
+        .progress-bar { transition: width 0.5s ease-in-out; }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div id="game-container" class="w-full max-w-xl bg-white rounded-[2.5rem] shadow-2xl p-6 md:p-10 relative overflow-hidden border-8 border-green-50">
+        
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-4">
+            <div class="text-green-600 font-bold text-lg bg-green-50 px-4 py-1 rounded-full">
+                Question <span id="current-num">1</span>/6
+            </div>
+            <div id="score-display" class="bg-yellow-400 text-yellow-900 px-4 py-1 rounded-full font-black shadow-sm">
+                ⭐ Score: 0
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-4 bg-gray-100 rounded-full mb-8 overflow-hidden border border-gray-100">
+            <div id="progress" class="progress-bar h-full bg-gradient-to-r from-green-400 to-emerald-600 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <!-- Question Section -->
+        <div id="question-area" class="text-center">
+            <div id="illustration" class="flex justify-center mb-6 animate-bounce-slow">
+                <!-- SVG Illustration Injected Here -->
+            </div>
+            <h2 id="question-text" class="text-xl md:text-2xl font-bold text-slate-800 mb-8 leading-tight min-h-[60px]">
+                Loading...
+            </h2>
+
+            <!-- Options -->
+            <div id="options-grid" class="grid grid-cols-1 gap-3">
+                <!-- Buttons Injected Here -->
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center py-6">
+            <div class="mb-6 flex justify-center">
+                <svg class="w-40 h-40" viewBox="0 0 200 200">
+                    <circle cx="100" cy="100" r="90" fill="#fef08a"/>
+                    <path d="M60,80 Q100,60 140,80" stroke="#854d0e" stroke-width="8" fill="none" stroke-linecap="round"/>
+                    <circle cx="70" cy="100" r="10" fill="#854d0e"/>
+                    <circle cx="130" cy="100" r="10" fill="#854d0e"/>
+                    <path d="M70,140 Q100,170 130,140" stroke="#854d0e" stroke-width="8" fill="none" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <h2 class="title-font text-5xl text-green-600 mb-4">GREAT JOB!</h2>
+            <p id="final-score" class="text-xl text-slate-600 mb-8 whitespace-pre-line font-medium"></p>
+            <button onclick="location.reload()" class="bg-orange-500 hover:bg-orange-600 text-white font-black py-4 px-12 rounded-2xl shadow-xl transform transition hover:scale-105 active:scale-95 text-xl">
+                PLAY AGAIN 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const ICONS = {
+            running: `<svg viewBox="0 0 100 100" class="w-32 h-32">
+                <path d="M30 85 L45 65 L40 45 L55 30 L70 45 L85 40" stroke="#059669" stroke-width="6" fill="none" stroke-linecap="round"/>
+                <circle cx="60" cy="20" r="8" fill="#059669"/>
+                <path d="M40 45 L25 50 M45 65 L60 85" stroke="#059669" stroke-width="6" fill="none" stroke-linecap="round"/>
+                <path d="M10 40 H20 M5 50 H15 M10 60 H20" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+            </svg>`,
+            no_picking: `<svg viewBox="0 0 100 100" class="w-32 h-32">
+                <circle cx="50" cy="50" r="45" stroke="#ef4444" stroke-width="8" fill="none"/>
+                <line x1="20" y1="20" x2="80" y2="80" stroke="#ef4444" stroke-width="8"/>
+                <path d="M40 70 V50 M60 70 V45" stroke="#10b981" stroke-width="4"/>
+                <circle cx="40" cy="45" r="8" fill="#f472b6"/>
+                <circle cx="60" cy="40" r="8" fill="#fbbf24"/>
+            </svg>`,
+            neatly: `<svg viewBox="0 0 100 100" class="w-32 h-32">
+                <rect x="20" y="20" width="60" height="70" rx="5" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+                <path d="M30 40 H70 M30 55 H70 M30 70 H55" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+                <path d="M75 15 L85 25 L50 60 L40 60 L40 50 Z" fill="#3b82f6"/>
+            </svg>`,
+            quietly: `<svg viewBox="0 0 100 100" class="w-32 h-32">
+                <circle cx="50" cy="35" r="20" fill="#a855f7"/>
+                <path d="M40 60 Q50 55 60 60 V85 H40 Z" fill="#a855f7"/>
+                <rect x="47" y="45" width="6" height="25" rx="3" fill="#f472b6"/>
+                <path d="M70 30 Q80 30 80 40" stroke="#d8b4fe" stroke-width="4" fill="none"/>
+            </svg>`,
+            loudly: `<svg viewBox="0 0 100 100" class="w-32 h-32">
+                <path d="M30 40 H45 L65 25 V75 L45 60 H30 Z" fill="#f59e0b"/>
+                <path d="M75 40 Q85 50 75 60" stroke="#fbbf24" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <path d="M85 30 Q100 50 85 70" stroke="#fcd34d" stroke-width="5" fill="none" stroke-linecap="round"/>
+            </svg>`,
+            slowly: `<svg viewBox="0 0 100 100" class="w-32 h-32">
+                <path d="M20 70 Q50 30 80 70" fill="#059669"/>
+                <path d="M25 70 C25 60 75 60 75 70" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
+                <circle cx="85" cy="65" r="5" fill="#059669"/>
+                <path d="M85 65 L90 55 M83 65 L80 55" stroke="#059669" stroke-width="2"/>
+            </svg>`
+        };
+
+        const QUIZ_CARDS = [
+            { 
+                question: "Minh is running very _______. No one can catch him!", 
+                options: ["a. fast", "b. neatly", "c. quietly", "d. slowly"], 
+                correct: "a",
+                svg: ICONS.running
+            },
+            { 
+                question: "We _______ pick the flowers in the park.", 
+                options: ["a. must", "b. mustn't", "c. can", "d. should"], 
+                correct: "b",
+                svg: ICONS.no_picking
+            },
+            { 
+                question: "Nam is writing _______. His work is very good.", 
+                options: ["a. loudly", "b. fast", "c. neatly", "d. quietly"], 
+                correct: "c",
+                svg: ICONS.neatly
+            },
+            { 
+                question: "Please speak _______ in the library.", 
+                options: ["a. loudly", "b. quietly", "c. happily", "d. fast"], 
+                correct: "b",
+                svg: ICONS.quietly
+            },
+            { 
+                question: "The birds sing very _______ in the trees.", 
+                options: ["a. neatly", "b. slowly", "c. loudly", "d. quietly"], 
+                correct: "c",
+                svg: ICONS.loudly
+            },
+            { 
+                question: "Red Riding Hood walked _______ through the forest.", 
+                options: ["a. slowly", "b. neatly", "c. fast", "d. loudly"], 
+                correct: "a",
+                svg: ICONS.slowly
+            }
+        ];
+
+        let currentIndex = 0;
+        let score = 0;
+        let isAnswering = false;
+
+        function showQuestion() {
+            const card = QUIZ_CARDS[currentIndex];
+            isAnswering = false;
+
+            document.getElementById('current-num').innerText = currentIndex + 1;
+            document.getElementById('progress').style.width = `${((currentIndex) / QUIZ_CARDS.length) * 100}%`;
+            document.getElementById('illustration').innerHTML = card.svg;
+            document.getElementById('question-text').innerText = card.question;
+            
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+
+            card.options.forEach(option => {
+                const letter = option.substring(0, 1);
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-left p-4 rounded-2xl border-2 border-gray-100 bg-white text-lg font-bold text-slate-700 flex items-center gap-4 shadow-sm hover:border-green-300';
+                btn.innerHTML = `<span class="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center border border-green-100 text-green-600 font-black">${letter.toUpperCase()}</span> ${option.substring(3)}`;
+                btn.onclick = () => handleAnswer(letter, btn);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(choice, btn) {
+            if (isAnswering) return;
+            isAnswering = true;
+
+            const card = QUIZ_CARDS[currentIndex];
+            const allBtns = document.querySelectorAll('.option-btn');
+
+            if (choice === card.correct) {
+                score += 10;
+                document.getElementById('score-display').innerText = `⭐ Score: ${score}`;
+                btn.classList.add('border-green-500', 'bg-green-50', 'ring-2', 'ring-green-200');
+                btn.querySelector('span').classList.add('bg-green-500', 'text-white');
+                
+                const fullSentence = card.question.replace('_______', card.options.find(o => o.startsWith(card.correct)).substring(3));
+                speak(fullSentence);
+                setTimeout(nextQuestion, 2800);
+            } else {
+                btn.classList.add('border-red-500', 'bg-red-50', 'shake');
+                btn.querySelector('span').classList.add('bg-red-500', 'text-white');
+                
+                allBtns.forEach(b => {
+                    const l = b.querySelector('span').innerText.toLowerCase();
+                    if (l === card.correct) {
+                        b.classList.add('border-green-400', 'bg-green-50');
+                    }
+                });
+                setTimeout(nextQuestion, 2000);
+            }
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < QUIZ_CARDS.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('question-area').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('progress').style.width = '100%';
+            
+            let message = "";
+            if (score === 60) message = "Perfect! You are a superstar! 🌟";
+            else if (score >= 40) message = "Well done! Almost perfect! 👍";
+            else message = "Good try! Let's practice more! 💪";
+            
+            document.getElementById('final-score').innerText = `Total Score: ${score} / 60\n${message}`;
+        }
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.8;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        window.onload = showQuestion;
+    </script>
+</body>
+</html>
